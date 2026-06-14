@@ -942,6 +942,27 @@ pub struct MessageDelta {
     pub stop_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_sequence: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_details: Option<StopDetails>,
+}
+
+/// Detail object Anthropic attaches to a refusal stop.
+/// Present only when `stop_reason == "refusal"`; `None` for every other stop
+/// reason.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StopDetails {
+    /// Always `"refusal"` today.
+    #[serde(rename = "type")]
+    pub kind: String,
+
+    /// Policy area that fired (`"cyber"`, `"bio"`, `"frontier_llm"`,
+    /// `"reasoning_extraction"`, …).
+    /// `None` when the refusal is uncategorized.
+    pub category: Option<String>,
+
+    /// Human-readable reason.
+    /// Display it; don't parse it.
+    pub explanation: Option<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
