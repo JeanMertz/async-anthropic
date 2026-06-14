@@ -949,7 +949,7 @@ pub struct MessageDelta {
 /// Detail object Anthropic attaches to a refusal stop.
 /// Present only when `stop_reason == "refusal"`; `None` for every other stop
 /// reason.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StopDetails {
     /// Always `"refusal"` today.
     #[serde(rename = "type")]
