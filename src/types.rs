@@ -167,8 +167,8 @@ pub enum MessageRole {
 #[derive(Debug, Clone, Serialize, Deserialize, Builder)]
 #[builder(setter(into, strip_option))]
 pub struct CreateMessagesRequest {
-    pub messages: Vec<Message>,
     pub model: String,
+    pub messages: Vec<Message>,
     #[builder(default = messages::DEFAULT_MAX_TOKENS)]
     pub max_tokens: i32,
     #[builder(default)]
