@@ -1024,8 +1024,8 @@ pub struct ListModelsResponse {
 /// A leaf capability flag: `{ "supported": bool }`.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Default)]
 pub struct Capability {
-    #[serde(default)]
-    pub supported: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supported: Option<bool>,
 }
 
 /// A capability with a top-level `supported` flag plus named sub-capabilities
@@ -1035,8 +1035,8 @@ pub struct Capability {
 /// never break deserialization.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Default)]
 pub struct CapabilityGroup {
-    #[serde(default)]
-    pub supported: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supported: Option<bool>,
     #[serde(flatten)]
     pub entries: BTreeMap<String, Capability>,
 }
@@ -1045,7 +1045,9 @@ impl CapabilityGroup {
     /// Whether the named sub-capability is present and supported.
     #[must_use]
     pub fn supports(&self, key: &str) -> bool {
-        self.entries.get(key).is_some_and(|c| c.supported)
+        self.entries
+            .get(key)
+            .is_some_and(|c| c.supported.unwrap_or(false))
     }
 }
 
@@ -1053,8 +1055,8 @@ impl CapabilityGroup {
 /// (`adaptive`, `enabled`, ...).
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Default)]
 pub struct ThinkingCapability {
-    #[serde(default)]
-    pub supported: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supported: Option<bool>,
     #[serde(default)]
     pub types: BTreeMap<String, Capability>,
 }
@@ -1063,7 +1065,9 @@ impl ThinkingCapability {
     /// Whether the named thinking type is present and supported.
     #[must_use]
     pub fn supports(&self, ty: &str) -> bool {
-        self.types.get(ty).is_some_and(|c| c.supported)
+        self.types
+            .get(ty)
+            .is_some_and(|c| c.supported.unwrap_or(false))
     }
 }
 
