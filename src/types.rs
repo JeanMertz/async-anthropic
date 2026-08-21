@@ -286,6 +286,57 @@ pub struct ToolInputSchema {
     pub required: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub additional_properties: Option<bool>,
+
+    /// Remaining schema keywords, carried through verbatim.
+    ///
+    /// `input_schema` is a JSON Schema document, so it may hold keywords this
+    /// struct does not model: `$defs` and `definitions` for referenced
+    /// subschemas, `$schema`, `title`, and the type-specific constraints the
+    /// API accepts.
+    /// The official SDKs allow the same extras.
+    ///
+    /// Keys here serialize alongside the fields above, so avoid repeating
+    /// `type`, `properties`, `required`, or `additionalProperties`.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl From<serde_json::Map<String, Value>> for ToolInputSchema {
+    /// Adopt a complete JSON Schema document, keeping every keyword.
+    fn from(mut schema: serde_json::Map<String, Value>) -> Self {
+        schema.remove("type");
+
+        let properties = schema
+            .remove("properties")
+            .and_then(|v| match v {
+                Value::Object(map) => Some(map),
+                _ => None,
+            })
+            .unwrap_or_default();
+
+        let required = schema
+            .remove("required")
+            .and_then(|v| match v {
+                Value::Array(items) => Some(items),
+                _ => None,
+            })
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect();
+
+        let additional_properties = schema
+            .remove("additionalProperties")
+            .and_then(|v| v.as_bool());
+
+        Self {
+            kind: ToolInputSchemaKind::Object,
+            properties,
+            required,
+            additional_properties,
+            extra: schema,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
