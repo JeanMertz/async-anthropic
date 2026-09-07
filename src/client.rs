@@ -120,13 +120,21 @@ impl Client {
         Models::new(self)
     }
 
-    fn headers(&self) -> reqwest::header::HeaderMap {
+    fn headers(&self, betas: &[String]) -> reqwest::header::HeaderMap {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert("x-api-key", self.api_key.expose_secret().parse().unwrap());
         headers.insert("anthropic-version", self.version.parse().unwrap());
-        if let Some(beta_value) = &self.beta {
-            headers.insert("anthropic-beta", beta_value.parse().unwrap());
+
+        let mut all: Vec<&str> = self.beta.iter().flat_map(|b| b.split(',')).collect();
+        for beta in betas {
+            if !all.contains(&beta.as_str()) {
+                all.push(beta);
+            }
         }
+        if !all.is_empty() {
+            headers.insert("anthropic-beta", all.join(",").parse().unwrap());
+        }
+
         headers
     }
 
@@ -146,7 +154,7 @@ impl Client {
             let response = self
                 .http_client
                 .get(self.format_url(path))
-                .headers(self.headers())
+                .headers(self.headers(&[]))
                 .send()
                 .await
                 .map_err(AnthropicError::Network)?;
@@ -170,21 +178,17 @@ impl Client {
     /// Make post request to the API
     ///
     /// This includes all headers and error handling
-    pub async fn post<I, O>(&self, path: &str, request: I) -> Result<O, AnthropicError>
+    pub async fn post<I, O>(&self, path: &str, request: I, betas: &[String]) -> Result<O, AnthropicError>
     where
         I: Serialize,
         O: DeserializeOwned,
     {
         let request = || async {
-            let mut request = self
+            let request = self
                 .http_client
                 .post(self.format_url(path))
-                .headers(self.headers())
+                .headers(self.headers(betas))
                 .json(&request);
-
-            if let Some(beta_value) = &self.beta {
-                request = request.header("anthropic-beta", beta_value);
-            }
 
             let response = request.send().await.map_err(AnthropicError::Network)?;
 
@@ -209,6 +213,7 @@ impl Client {
         path: &str,
         request: I,
         event_types: [&'static str; N],
+        betas: &[String],
     ) -> Pin<Box<dyn Stream<Item = Result<O, AnthropicError>> + Send>>
     where
         I: Serialize,
@@ -217,7 +222,7 @@ impl Client {
         let event_source = self
             .http_client
             .post(self.format_url(path))
-            .headers(self.headers())
+            .headers(self.headers(betas))
             .json(&request)
             .eventsource()
             .unwrap();

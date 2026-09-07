@@ -215,6 +215,15 @@ pub struct CreateMessagesRequest {
     #[builder(default)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<Speed>,
+
+    /// Beta features to enable for this request only.
+    ///
+    /// Merged with the client's own `beta` value into the `anthropic-beta`
+    /// header. Carried as a header, so it is deliberately kept out of the
+    /// request body.
+    #[builder(default)]
+    #[serde(skip)]
+    pub betas: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

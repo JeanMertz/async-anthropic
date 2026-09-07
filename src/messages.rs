@@ -23,8 +23,9 @@ impl Messages<'_> {
     ) -> Result<CreateMessagesResponse, AnthropicError> {
         let mut request = request.into();
         request.stream = false;
+        let betas = std::mem::take(&mut request.betas);
 
-        self.client.post("/v1/messages", request).await
+        self.client.post("/v1/messages", request, &betas).await
     }
 
     #[tracing::instrument(skip_all)]
@@ -34,6 +35,7 @@ impl Messages<'_> {
     ) -> CreateMessagesResponseStream {
         let mut request = request.into();
         request.stream = true;
+        let betas = std::mem::take(&mut request.betas);
 
         self.client
             .post_stream(
@@ -48,6 +50,7 @@ impl Messages<'_> {
                     "content_block_delta",
                     "content_block_stop",
                 ],
+                &betas,
             )
             .await
     }
