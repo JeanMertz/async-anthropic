@@ -209,6 +209,12 @@ pub struct CreateMessagesRequest {
     #[builder(default)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache_control: Option<CacheControl>,
+    #[builder(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service_tier: Option<ServiceTier>,
+    #[builder(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<Speed>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -234,6 +240,33 @@ pub enum Effort {
     #[serde(rename = "xhigh")]
     XHigh,
     Max,
+}
+
+/// Which service tiers may serve the request.
+///
+/// Only meaningful for organizations with an existing Priority Tier capacity
+/// commitment; other organizations always run at standard tier.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ServiceTier {
+    /// Use Priority Tier capacity when available, falling back to standard.
+    #[default]
+    Auto,
+    /// Use standard capacity only, leaving the Priority Tier commitment
+    /// untouched.
+    StandardOnly,
+}
+
+/// Inference speed for the request.
+///
+/// `Fast` requires the `fast-mode-2026-02-01` beta header and is supported on
+/// Claude Opus 5 and Opus 4.8 only; other models return an error.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Speed {
+    Fast,
+    #[default]
+    Standard,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
